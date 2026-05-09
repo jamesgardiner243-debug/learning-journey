@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Learning Journey</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Source+Serif+4:ital,wght@0,300;0,400;0,600;1,300&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --cream:#faf7f2; --parchment:#f0ead8; --ink:#1c1c1c; --ink-light:#4a4540;
+    --sage:#4a6741; --sage-light:#6a8c60; --sage-pale:#e8f0e6;
+    --amber:#c8813a; --amber-pale:#fdf0e0; --rule:#d4c9b0;
+    --red:#b94040; --red-pale:#fdeaea;
+  }
+  body { background:var(--cream); font-family:'Source Serif 4',Georgia,serif; color:var(--ink); min-height:100vh; }
+  h1,h2,h3 { font-family:'Playfair Display',Georgia,serif; }
+
+  /* AUTH */
+  #auth-screen { display:flex; align-items:center; justify-content:center; min-height:100vh; padding:1rem; }
+  .auth-box { background:#fff; border:1px solid var(--rule); border-radius:8px; padding:2rem;
+              width:100%; max-width:420px; box-shadow:0 4px 20px rgba(0,0,0,.08); }
+  .auth-logo { font-family:'Playfair Display',serif; font-size:1.6rem; font-weight:700; margin-bottom:.2rem; }
+  .auth-sub  { font-size:.85rem; color:var(--ink-light); font-style:italic; margin-bottom:1.4rem; }
+  .auth-tabs { display:flex; gap:.4rem; margin-bottom:1.25rem; border-bottom:1px solid var(--rule); }
+  .auth-tab  { padding:.45rem .9rem; font-family:'Playfair Display',serif; font-size:.88rem; font-weight:600;
+               cursor:pointer; border:1px solid transparent; border-bottom:none;
+               border-radius:4px 4px 0 0; background:none; color:var(--ink-light); transition:all .15s; }
+  .auth-tab.active { background:var(--cream); border-color:var(--rule); border-bottom-color:#fff;
+                     color:var(--sage); margin-bottom:-1px; }
+  .auth-error { color:var(--red); font-size:.82rem; margin-bottom:.5rem; min-height:1.2em; }
+
+  /* APP */
+  #app-screen { display:none; }
+  .topbar { background:#fff; border-bottom:1px solid var(--rule); padding:.7rem 1.5rem;
+            display:flex; align-items:center; justify-content:space-between; }
+  .topbar-title { font-family:'Playfair Display',serif; font-size:1.2rem; font-weight:700; }
+  .topbar-right { display:flex; align-items:center; gap:1rem; }
+  .main-wrap { max-width:920px; margin:0 auto; padding:1.5rem 1.25rem 4rem; }
+
+  /* TABS */
+  .tabs { display:flex; gap:.35rem; margin-bottom:1.75rem; border-bottom:1px solid var(--rule);
+          overflow-x:auto; padding-bottom:0; }
+  .tab  { padding:.48rem .95rem; font-family:'Playfair Display',serif; font-size:.87rem; font-weight:600;
+          cursor:pointer; border:1px solid transparent; border-bottom:none;
+          border-radius:4px 4px 0 0; background:none; color:var(--ink-light);
+          transition:all .15s; white-space:nowrap; }
+  .tab:hover { background:var(--parchment); }
+  .tab.active { background:var(--cream); border-color:var(--rule); border-bottom-color:var(--cream);
+                color:var(--sage); margin-bottom:-1px; }
+
+  /* CARDS */
+  .card { background:#fff; border:1px solid var(--rule); border-radius:6px; padding:1.2rem; margin-bottom:1rem; }
+  .card-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:.7rem; }
+  .card-title { font-family:'Playfair Display',serif; font-size:1.05rem; font-weight:600; }
+  .badge { display:inline-block; padding:.15rem .55rem; border-radius:20px;
+           font-size:.72rem; font-weight:600; letter-spacing:.04em; text-transform:uppercase; }
+  .badge-sage { background:var(--sage-pale); color:var(--sage); }
+  .section-title { font-family:'Playfair Display',serif; font-size:1.1rem; font-weight:600; }
+  .meta-text { font-size:.82rem; color:var(--ink-light); }
+
+  /* SUBJECT GRID */
+  .subject-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:1rem; }
+  .subject-card { background:#fff; border:1px solid var(--rule); border-radius:6px; padding:1.1rem;
+                  cursor:pointer; transition:box-shadow .15s,border-color .15s; }
+  .subject-card:hover { border-color:var(--sage); box-shadow:0 2px 8px rgba(74,103,65,.12); }
+  .color-dot { width:10px; height:10px; border-radius:50%; display:inline-block; flex-shrink:0; }
+  .color-swatches { display:flex; gap:.3rem; flex-wrap:wrap; padding-top:.25rem; }
+  .color-swatch { width:22px; height:22px; border-radius:50%; cursor:pointer; border:3px solid transparent; transition:border-color .1s; }
+  .color-swatch.selected { border-color:#333; }
+
+  /* FORMS */
+  .form-card { background:var(--sage-pale); border:1px solid var(--rule); border-radius:6px;
+               padding:1.25rem; margin-bottom:1rem; }
+  .form-card.amber { background:var(--amber-pale); }
+  .form-title { font-family:'Playfair Display',serif; font-weight:600; margin-bottom:.75rem; }
+  .form-row { display:flex; gap:.6rem; flex-wrap:wrap; margin-bottom:.75rem; }
+  .form-group { display:flex; flex-direction:column; gap:.28rem; flex:1; min-width:140px; }
+  label { font-size:.78rem; font-weight:600; color:var(--ink-light); text-transform:uppercase; letter-spacing:.05em; }
+  input, textarea, select { font-family:'Source Serif 4',serif; font-size:.9rem; padding:.48rem .72rem;
+    border:1px solid var(--rule); border-radius:4px; background:var(--cream); color:var(--ink);
+    outline:none; transition:border-color .15s; }
+  input:focus, textarea:focus, select:focus { border-color:var(--sage); }
+  textarea { resize:vertical; min-height:72px; }
+
+  /* BUTTONS */
+  .btn { display:inline-flex; align-items:center; gap:.3rem; padding:.48rem 1.05rem;
+         border-radius:4px; font-family:'Source Serif 4',serif; font-size:.88rem; font-weight:600;
+         cursor:pointer; border:1px solid transparent; transition:all .15s; }
+  .btn-primary { background:var(--sage); color:#fff; border-color:var(--sage); }
+  .btn-primary:hover { background:var(--sage-light); }
+  .btn-ghost { background:none; color:var(--ink-light); border-color:var(--rule); }
+  .btn-ghost:hover { background:var(--parchment); }
+  .btn-danger { background:none; color:var(--red); border-color:var(--red); }
+  .btn-danger:hover { background:var(--red-pale); }
+  .btn-amber { background:var(--amber); color:#fff; border-color:var(--amber); }
+  .btn-amber:hover { opacity:.9; }
+  .btn-sm { padding:.26rem .62rem; font-size:.78rem; }
+  .flex { display:flex; } .gap { gap:.6rem; }
+
+  /* ENTRIES */
+  .entry { border-left:3px solid var(--rule); padding:.72rem 1rem; margin-bottom:.72rem;
+           background:#fff; border-radius:0 4px 4px 0; }
+  .entry.has-outcome { border-left-color:var(--sage); }
+  .entry-date { font-size:.75rem; color:var(--ink-light); font-style:italic; margin-bottom:.22rem; }
+  .entry-topic { font-family:'Playfair Display',serif; font-size:1rem; font-weight:600; margin-bottom:.32rem; }
+  .entry-notes { font-size:.87rem; color:var(--ink-light); margin-bottom:.42rem; white-space:pre-wrap; }
+  .entry-outcome { font-size:.84rem; padding:.32rem .68rem; background:var(--sage-pale);
+                   border-radius:4px; color:var(--sage); font-weight:600; }
+  .entry-actions { display:flex; gap:.38rem; margin-top:.52rem; }
+
+  /* REPORT */
+  .report-header { border-bottom:2px solid var(--ink); padding-bottom:.75rem; margin-bottom:1.2rem; }
+  .report-stats  { display:flex; gap:1.2rem; flex-wrap:wrap; margin-bottom:1.5rem; }
+  .stat-box { background:var(--sage-pale); border-radius:6px; padding:.7rem 1.1rem; text-align:center; min-width:108px; }
+  .stat-num { font-family:'Playfair Display',serif; font-size:1.75rem; font-weight:700; color:var(--sage); }
+  .stat-label { font-size:.72rem; color:var(--ink-light); text-transform:uppercase; letter-spacing:.05em; }
+  .report-subject { margin-bottom:1.75rem; }
+  .report-subject h3 { font-family:'Playfair Display',serif; font-size:1.1rem; color:var(--sage); margin-bottom:.5rem; }
+  .outcomes-summary { margin-top:.75rem; background:var(--sage-pale); border-radius:4px; padding:.72rem .95rem; }
+
+  .actions-row { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:.5rem; margin-bottom:1rem; }
+  .empty { text-align:center; padding:2.5rem; color:var(--ink-light); font-style:italic; }
+
+  @media (max-width:560px) {
+    .topbar { padding:.6rem 1rem; }
+    .main-wrap { padding:1rem .75rem 3rem; }
+  }
+  @media print {
+    .no-print, .topbar, .tabs, .entry-actions, .form-card, #rep-controls { display:none!important; }
+    body { background:#fff; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ══ AUTH ═════════════════════════════════════════════ -->
+<div id="auth-screen">
+  <div class="auth-box">
+    <div class="auth-logo">Learning Journey</div>
+    <div class="auth-sub">Home Education Record</div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="auth-tab-login" onclick="switchAuthTab('login')">Sign In</button>
+      <button class="auth-tab" id="auth-tab-reg"   onclick="switchAuthTab('reg')">Register</button>
+    </div>
+    <div id="auth-error" class="auth-error"></div>
+
+    <div id="login-form">
+      <div class="form-group" style="margin-bottom:.75rem">
+        <label>Email</label>
+        <input type="email" id="login-email" placeholder="your@email.com"/>
+      </div>
+      <div class="form-group" style="margin-bottom:1rem">
+        <label>Password</label>
+        <input type="password" id="login-pass" placeholder="••••••••"
+               onkeydown="if(event.key==='Enter')doLogin()"/>
+      </div>
+      <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="doLogin()">Sign In</button>
+    </div>
+
+    <div id="reg-form" style="display:none">
+      <div class="form-group" style="margin-bottom:.72rem">
+        <label>Learner Name</label>
+        <input id="reg-name" placeholder="Full name"/>
+      </div>
+      <div class="form-group" style="margin-bottom:.72rem">
+        <label>Email</label>
+        <input type="email" id="reg-email" placeholder="your@email.com"/>
+      </div>
+      <div class="form-group" style="margin-bottom:1rem">
+        <label>Password (6+ characters)</label>
+        <input type="password" id="reg-pass" placeholder="••••••••"/>
+      </div>
+      <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="doRegister()">Create Account</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ APP ══════════════════════════════════════════════ -->
+<div id="app-screen">
+  <div class="topbar no-print">
+    <div class="topbar-title">Learning Journey</div>
+    <div class="topbar-right">
+      <span class="meta-text" id="user-email" style="color:var(--sage);font-weight:600"></span>
+      <button class="btn btn-ghost btn-sm" onclick="doLogout()">Sign out</button>
+    </div>
+  </div>
+  <div class="main-wrap">
+    <nav class="tabs no-print" id="nav-tabs"></nav>
+    <div id="tab-content"></div>
+  </div>
+</div>
+
+<!-- ══ FIREBASE ══════════════════════════════════════════
+  STEP: Replace the firebaseConfig values below with your
+  own project's config from the Firebase Console.
+  ════════════════════════════════════════════════════════ -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword,
+         signInWithEmailAndPassword, signOut, updateProfile }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { getFirestore, collection, addDoc, getDocs, setDoc, deleteDoc, doc }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+// ── YOUR FIREBASE CONFIG ─────────────────────────────────
+const firebaseConfig = {
+  apiKey:            "AIzaSyAjDkqfPQLuSrJKAVL3pEkvgHjjXrC_BXw",
+  authDomain:        "learning-journey-c2378.firebaseapp.com",
+  projectId:         "learning-journey-c2378",
+  storageBucket:     "learning-journey-c2378.firebasestorage.app",
+  messagingSenderId: "625809289699",
+  appId:             "1:625809289699:web:a9a3aa275f138364ccf0d6"
+};
+// ─────────────────────────────────────────────────────────
+
+const app  = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db   = getFirestore(app);
+
+const COLORS = ["#4a6741","#c8813a","#5b7fa6","#9b5ea2","#b94040","#6b7c4a","#7a5c3d","#3a7a7a","#8b6355"];
+const $ = id => document.getElementById(id);
+const fmtDate = d => new Date(d).toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"});
+const todayISO = () => new Date().toISOString().slice(0,10);
+
+let currentUser = null;
+let subjects    = [];
+let entries     = [];
+let activeTab   = "subjects";
+let filterSubj  = "";
+
+// ── AUTH STATE ────────────────────────────────────────────
+onAuthStateChanged(auth, async user => {
+  if (user) {
+    currentUser = user;
+    $("auth-screen").style.display = "none";
+    $("app-screen").style.display  = "block";
+    $("user-email").textContent = user.displayName || user.email;
+    await loadData();
+    renderAll();
+  } else {
+    currentUser = null;
+    subjects = []; entries = [];
+    $("auth-screen").style.display = "flex";
+    $("app-screen").style.display  = "none";
+  }
+});
+
+// ── FIRESTORE ─────────────────────────────────────────────
+async function loadData() {
+  subjects = []; entries = [];
+  const uid = currentUser.uid;
+  const sSnap = await getDocs(collection(db,"users",uid,"subjects"));
+  sSnap.forEach(d => subjects.push({id:d.id,...d.data()}));
+  subjects.sort((a,b)=>(a.createdAt||"").localeCompare(b.createdAt||""));
+  const eSnap = await getDocs(collection(db,"users",uid,"entries"));
+  eSnap.forEach(d => entries.push({id:d.id,...d.data()}));
+  entries.sort((a,b)=>b.date.localeCompare(a.date));
+}
+
+async function addSubject(data) {
+  const r = await addDoc(collection(db,"users",currentUser.uid,"subjects"),data);
+  subjects.push({id:r.id,...data});
+  subjects.sort((a,b)=>(a.createdAt||"").localeCompare(b.createdAt||""));
+}
+
+async function removeSubject(id) {
+  await deleteDoc(doc(db,"users",currentUser.uid,"subjects",id));
+  subjects = subjects.filter(s=>s.id!==id);
+  const toGo = entries.filter(e=>e.subjectId===id);
+  for(const e of toGo) await deleteDoc(doc(db,"users",currentUser.uid,"entries",e.id));
+  entries = entries.filter(e=>e.subjectId!==id);
+}
+
+async function addEntry(data) {
+  const r = await addDoc(collection(db,"users",currentUser.uid,"entries"),data);
+  entries.unshift({id:r.id,...data});
+}
+
+async function editEntry(id,data) {
+  await setDoc(doc(db,"users",currentUser.uid,"entries",id),data);
+  const i = entries.findIndex(e=>e.id===id);
+  if(i>=0) entries[i]={id,...data};
+  entries.sort((a,b)=>b.date.localeCompare(a.date));
+}
+
+async function removeEntry(id) {
+  await deleteDoc(doc(db,"users",currentUser.uid,"entries",id));
+  entries = entries.filter(e=>e.id!==id);
+}
+
+// ── AUTH ACTIONS ──────────────────────────────────────────
+window.switchAuthTab = m => {
+  $("login-form").style.display = m==="login"?"block":"none";
+  $("reg-form").style.display   = m==="reg"  ?"block":"none";
+  $("auth-tab-login").classList.toggle("active",m==="login");
+  $("auth-tab-reg").classList.toggle("active",  m==="reg");
+  $("auth-error").textContent = "";
+};
+
+window.doLogin = async () => {
+  const err = $("auth-error");
+  err.textContent = "";
+  try { await signInWithEmailAndPassword(auth,$("login-email").value,$("login-pass").value); }
+  catch(e){ err.textContent="Invalid email or password."; }
+};
+
+window.doRegister = async () => {
+  const name=$("reg-name").value.trim(), email=$("reg-email").value.trim(), pass=$("reg-pass").value;
+  const err=$("auth-error"); err.textContent="";
+  if(!name||!email||!pass){err.textContent="Please fill all fields.";return;}
+  try {
+    const c = await createUserWithEmailAndPassword(auth,email,pass);
+    await updateProfile(c.user,{displayName:name});
+  } catch(e){ err.textContent=e.message; }
+};
+
+window.doLogout = async () => { await signOut(auth); };
+
+// ── RENDER ────────────────────────────────────────────────
+window.switchTab = tab => { activeTab=tab; filterSubj=""; renderAll(); };
+
+function renderAll() {
+  // nav
+  const tabs=[["subjects","📚 Subjects"],["log","📝 Log"],["outcomes","✓ Outcomes"],
+              ["kite","🪁 Kite Diagram"],["report","📄 Report"]];
+  $("nav-tabs").innerHTML = tabs.map(([k,v])=>
+    `<button class="tab ${activeTab===k?"active":""}" onclick="switchTab('${k}')">${v}</button>`
+  ).join("");
+  $("tab-content").innerHTML="";
+  if(activeTab==="subjects") renderSubjects();
+  if(activeTab==="log")      renderLog();
+  if(activeTab==="outcomes") renderOutcomes();
+  if(activeTab==="kite")     renderKite();
+  if(activeTab==="report")   renderReport();
+}
+
+// ── SUBJECTS ──────────────────────────────────────────────
+function renderSubjects() {
+  const c=$("tab-content");
+  c.innerHTML=`
+    <div class="actions-row">
+      <div class="section-title">Areas of Learning</div>
+      <button class="btn btn-primary" onclick="showSubjectForm()">+ Add Subject</button>
+    </div>
+    <div id="sf-holder"></div>
+    <div class="subject-grid" id="subj-grid"></div>`;
+  rebuildSubjectGrid();
+}
+
+function rebuildSubjectGrid() {
+  const g=$("subj-grid"); if(!g) return;
+  if(!subjects.length){ g.innerHTML=`<div class="empty" style="grid-column:1/-1">No subjects yet.</div>`; return; }
+  g.innerHTML=subjects.map(s=>{
+    const se=entries.filter(e=>e.subjectId===s.id);
+    const oc=se.filter(e=>e.outcome).length;
+    return `<div class="subject-card" onclick="jumpToSubject('${s.id}')">
+      <div style="display:flex;align-items:center;gap:.4rem;margin-bottom:.3rem">
+        <span class="color-dot" style="background:${s.color}"></span>
+        <span class="card-title">${s.name}</span>
+      </div>
+      ${s.description?`<div class="meta-text" style="font-style:italic;margin-bottom:.45rem">${s.description}</div>`:""}
+      <div class="meta-text">${se.length} session${se.length!==1?"s":""} · ${oc} outcome${oc!==1?"s":""}</div>
+      <div class="entry-actions">
+        <button class="btn btn-danger btn-sm" onclick="event.stopPropagation();doDeleteSubject('${s.id}')">Delete</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+window.jumpToSubject = id => { filterSubj=id; activeTab="log"; renderAll(); };
+
+window.showSubjectForm = () => {
+  $("sf-holder").innerHTML = buildSubjectFormHTML();
+};
+
+function buildSubjectFormHTML(init={}) {
+  const dots = COLORS.map(c=>
+    `<div class="color-swatch ${(init.color||COLORS[0])===c?"selected":""}"
+          style="background:${c}" onclick="pickColor(this,'${c}')"></div>`
+  ).join("");
+  return `<div class="form-card">
+    <div class="form-title">New Subject</div>
+    <input type="hidden" id="sf-color" value="${init.color||COLORS[0]}"/>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Subject Name *</label>
+        <input id="sf-name" value="${init.name||""}" placeholder="e.g. Maths, History, PE…"/>
+      </div>
+      <div class="form-group" style="max-width:200px">
+        <label>Colour</label>
+        <div class="color-swatches">${dots}</div>
+      </div>
+    </div>
+    <div class="form-group" style="margin-bottom:.75rem">
+      <label>Description (optional)</label>
+      <input id="sf-desc" value="${init.description||""}" placeholder="Brief description"/>
+    </div>
+    <div class="flex gap">
+      <button class="btn btn-primary" onclick="doAddSubject()">Save Subject</button>
+      <button class="btn btn-ghost" onclick="clearHolder('sf-holder')">Cancel</button>
+    </div>
+  </div>`;
+}
+
+window.pickColor = (el,c) => {
+  document.querySelectorAll(".color-swatch").forEach(s=>s.classList.remove("selected"));
+  el.classList.add("selected");
+  $("sf-color").value=c;
+};
+
+window.doAddSubject = async () => {
+  const name=$("sf-name").value.trim();
+  if(!name) return;
+  await addSubject({name,description:$("sf-desc").value.trim(),
+    color:$("sf-color").value||COLORS[0], createdAt:new Date().toISOString()});
+  clearHolder("sf-holder");
+  rebuildSubjectGrid();
+};
+
+window.doDeleteSubject = async id => {
+  if(!confirm("Delete this subject and all its entries?")) return;
+  await removeSubject(id);
+  rebuildSubjectGrid();
+};
+
+window.clearHolder = id => { const el=$(id); if(el) el.innerHTML=""; };
+
+// ── LOG ───────────────────────────────────────────────────
+function renderLog() {
+  const c=$("tab-content");
+  const sel=subjects.length?`<select onchange="setFilter(this.value)" style="font-size:.85rem">
+    <option value="">All subjects</option>
+    ${subjects.map(s=>`<option value="${s.id}" ${filterSubj===s.id?"selected":""}>${s.name}</option>`).join("")}
+  </select>`:"";
+  c.innerHTML=`
+    <div class="actions-row">
+      <div style="display:flex;align-items:center;gap:.75rem;flex-wrap:wrap">
+        <div class="section-title">Learning Log</div>${sel}
+      </div>
+      ${subjects.length?`<button class="btn btn-primary" onclick="showEntryForm()">+ Log Session</button>`:""}
+    </div>
+    <div id="ef-holder"></div>
+    <div id="entry-list"></div>`;
+  if(!subjects.length){ $("entry-list").innerHTML=`<div class="empty">Add a subject first.</div>`; return; }
+  rebuildEntryList();
+}
+
+window.setFilter = id => { filterSubj=id; rebuildEntryList(); };
+
+function rebuildEntryList() {
+  const list=$("entry-list"); if(!list) return;
+  const shown = filterSubj ? entries.filter(e=>e.subjectId===filterSubj) : entries;
+  if(!shown.length){ list.innerHTML=`<div class="empty">No sessions logged yet.</div>`; return; }
+  list.innerHTML = shown.map(e=>{
+    const s=subjects.find(x=>x.id===e.subjectId);
+    return `<div class="entry ${e.outcome?"has-outcome":""}">
+      <div class="entry-date">${fmtDate(e.date)}${e.duration?` · ${e.duration}`:""}
+        ${s&&!filterSubj?` · <span style="color:${s.color};font-weight:600">${s.name}</span>`:""}
+      </div>
+      <div class="entry-topic">${e.topic}</div>
+      ${e.notes?`<div class="entry-notes">${e.notes}</div>`:""}
+      ${e.outcome?`<div class="entry-outcome">✓ Outcome: ${e.outcome}</div>`:""}
+      <div class="entry-actions">
+        <button class="btn btn-ghost btn-sm" onclick="showEditForm('${e.id}')">Edit</button>
+        <button class="btn btn-danger btn-sm" onclick="doDeleteEntry('${e.id}')">Delete</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function buildEntryFormHTML(init={}) {
+  return `<div class="form-card amber">
+    <div class="form-title">${init.id?"Edit Session":"Log a Session"}</div>
+    <input type="hidden" id="ef-id" value="${init.id||""}"/>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Subject *</label>
+        <select id="ef-subj">
+          ${subjects.map(s=>`<option value="${s.id}" ${(init.subjectId||filterSubj)===s.id?"selected":""}>${s.name}</option>`).join("")}
+        </select>
+      </div>
+      <div class="form-group" style="max-width:172px">
+        <label>Date *</label>
+        <input type="date" id="ef-date" value="${init.date||todayISO()}"/>
+      </div>
+      <div class="form-group" style="max-width:140px">
+        <label>Duration</label>
+        <input id="ef-dur" value="${init.duration||""}" placeholder="e.g. 45 mins"/>
+      </div>
+    </div>
+    <div class="form-group" style="margin-bottom:.72rem">
+      <label>Topic / What was covered *</label>
+      <input id="ef-topic" value="${init.topic||""}" placeholder="e.g. Introduction to fractions…"/>
+    </div>
+    <div class="form-group" style="margin-bottom:.72rem">
+      <label>Notes &amp; Activities</label>
+      <textarea id="ef-notes" placeholder="Resources used, observations, activities…">${init.notes||""}</textarea>
+    </div>
+    <div class="form-group" style="margin-bottom:.72rem">
+      <label>Outcome Achieved (optional)</label>
+      <input id="ef-outcome" value="${init.outcome||""}" placeholder="e.g. Can add fractions with the same denominator"/>
+    </div>
+    <div class="flex gap">
+      <button class="btn btn-primary" onclick="doSaveEntry()">Save Session</button>
+      <button class="btn btn-ghost" onclick="clearHolder('ef-holder')">Cancel</button>
+    </div>
+  </div>`;
+}
+
+window.showEntryForm  = () => { $("ef-holder").innerHTML=buildEntryFormHTML(); };
+window.showEditForm   = id  => {
+  const e=entries.find(x=>x.id===id); if(!e) return;
+  $("ef-holder").innerHTML=buildEntryFormHTML(e);
+  $("ef-holder").scrollIntoView({behavior:"smooth"});
+};
+
+window.doSaveEntry = async () => {
+  const id=$("ef-id").value;
+  const topic=$("ef-topic").value.trim();
+  const subjectId=$("ef-subj").value;
+  const date=$("ef-date").value;
+  if(!topic||!subjectId||!date) return;
+  const data={subjectId,date,topic,notes:$("ef-notes").value.trim(),
+              outcome:$("ef-outcome").value.trim(),duration:$("ef-dur").value.trim()};
+  if(id) await editEntry(id,data);
+  else   await addEntry(data);
+  clearHolder("ef-holder");
+  rebuildEntryList();
+};
+
+window.doDeleteEntry = async id => {
+  if(!confirm("Delete this entry?")) return;
+  await removeEntry(id);
+  rebuildEntryList();
+};
+
+// ── OUTCOMES ──────────────────────────────────────────────
+function renderOutcomes() {
+  const c=$("tab-content");
+  const all=entries.filter(e=>e.outcome);
+  let html=`<div class="section-title" style="margin-bottom:1rem">Outcomes Achieved</div>`;
+  if(!all.length){ html+=`<div class="empty">No outcomes recorded yet.</div>`; c.innerHTML=html; return; }
+  subjects.forEach(s=>{
+    const outs=entries.filter(e=>e.subjectId===s.id&&e.outcome);
+    if(!outs.length) return;
+    html+=`<div class="card" style="border-left:4px solid ${s.color}">
+      <div class="card-header">
+        <span class="card-title">${s.name}</span>
+        <span class="badge badge-sage">${outs.length} outcome${outs.length!==1?"s":""}</span>
+      </div>
+      ${outs.sort((a,b)=>b.date.localeCompare(a.date)).map(e=>`
+        <div style="display:flex;gap:.72rem;padding:.48rem 0;border-bottom:1px solid var(--rule)">
+          <div class="meta-text" style="min-width:100px;flex-shrink:0;font-style:italic">${fmtDate(e.date)}</div>
+          <div>
+            <div style="font-size:.88rem;font-weight:600;margin-bottom:.18rem">${e.topic}</div>
+            <div style="font-size:.84rem;color:var(--sage)">✓ ${e.outcome}</div>
+          </div>
+        </div>`).join("")}
+    </div>`;
+  });
+  c.innerHTML=html;
+}
+
+// ── KITE DIAGRAM ──────────────────────────────────────────
+function renderKite() {
+  const c=$("tab-content");
+  const kiteData=subjects.map(s=>{
+    const se=entries.filter(e=>e.subjectId===s.id);
+    const maxS=Math.max(1,...subjects.map(x=>entries.filter(e=>e.subjectId===x.id).length));
+    const maxO=Math.max(1,...subjects.map(x=>entries.filter(e=>e.subjectId===x.id&&e.outcome).length));
+    return {...s,
+      sessions:se.length, outcomes:entries.filter(e=>e.subjectId===s.id&&e.outcome).length,
+      sScore:se.length/maxS, oScore:entries.filter(e=>e.subjectId===s.id&&e.outcome).length/maxO };
+  });
+
+  c.innerHTML=`
+    <div class="section-title" style="margin-bottom:.3rem">Multi-Kite Learning Diagram</div>
+    <p class="meta-text" style="margin-bottom:1.25rem;font-style:italic;max-width:620px">
+      Based on Gardiner's (2021) multi-kite theory — each kite represents a separate area of learning
+      flying in its own plane. Kite width reflects engagement (sessions logged);
+      kite height reflects outcomes achieved. The tether is the wellbeing that keeps each kite aloft.
+    </p>
+    ${subjects.length<2
+      ? `<div class="empty">Add at least 2 subjects and log some sessions to see the diagram.</div>`
+      : `<div style="display:flex;justify-content:center">
+           <svg id="kite-svg" viewBox="0 0 600 600" width="100%" style="max-width:580px;height:auto"></svg>
+         </div>
+         <div id="kite-leg" style="display:flex;flex-wrap:wrap;gap:.6rem 1.2rem;justify-content:center;margin-top:.75rem"></div>
+         <div class="meta-text" style="text-align:center;margin-top:.6rem;font-style:italic">
+           Gardiner, J. (2021). <em>Reconceptualising Physical Education.</em> University of Sussex MA Thesis.
+         </div>`}`;
+
+  if(subjects.length>=2) drawKites(kiteData);
+}
+
+function drawKites(data) {
+  const svg=$("kite-svg"), leg=$("kite-leg");
+  const CX=300,CY=300,R=200, n=data.length, MIN=0.13, WFAC=0.28;
+  let out="";
+
+  // grid rings
+  [.25,.5,.75,1].forEach(f=>{
+    out+=`<circle cx="${CX}" cy="${CY}" r="${R*f}" fill="none" stroke="#ddd4be" stroke-width="1" stroke-dasharray="4,4"/>`;
+  });
+  // ring labels
+  out+=`<text x="${CX+R*.5+4}" y="${CY-3}" font-size="10" fill="#b0a090" font-family="sans-serif">50%</text>`;
+  out+=`<text x="${CX+R+4}"    y="${CY-3}" font-size="10" fill="#b0a090" font-family="sans-serif">100%</text>`;
+
+  // axes
+  data.forEach((_,i)=>{
+    const a=(2*Math.PI*i/n)-Math.PI/2;
+    out+=`<line x1="${CX}" y1="${CY}" x2="${CX+R*Math.cos(a)}" y2="${CY+R*Math.sin(a)}"
+               stroke="#c8bba8" stroke-width="1.2"/>`;
+  });
+
+  // kites
+  data.forEach((s,i)=>{
+    const a=(2*Math.PI*i/n)-Math.PI/2;
+    const tipR = R*Math.max(s.oScore, MIN);
+    const widR = R*Math.max(s.sScore, MIN)*WFAC;
+    const tip  = {x:CX+tipR*Math.cos(a),           y:CY+tipR*Math.sin(a)};
+    const lft  = {x:CX+widR*Math.cos(a-Math.PI/2), y:CY+widR*Math.sin(a-Math.PI/2)};
+    const rgt  = {x:CX+widR*Math.cos(a+Math.PI/2), y:CY+widR*Math.sin(a+Math.PI/2)};
+
+    // tether line (faint, from centre to slightly beyond tip)
+    const tetherR = R*1.0;
+    out+=`<line x1="${CX}" y1="${CY}" x2="${CX+tetherR*Math.cos(a)}" y2="${CY+tetherR*Math.sin(a)}"
+               stroke="${s.color}" stroke-width=".7" stroke-opacity=".25" stroke-dasharray="3,4"/>`;
+
+    // kite body
+    out+=`<polygon points="${tip.x},${tip.y} ${lft.x},${lft.y} ${CX},${CY} ${rgt.x},${rgt.y}"
+                  fill="${s.color}" fill-opacity=".42" stroke="${s.color}" stroke-width="1.8"
+                  stroke-linejoin="round">
+            <title>${s.name}: ${s.sessions} sessions, ${s.outcomes} outcomes</title>
+          </polygon>`;
+
+    // tip dot
+    out+=`<circle cx="${tip.x}" cy="${tip.y}" r="4.5" fill="${s.color}"/>`;
+
+    // label
+    const lr=R+26;
+    const lx=CX+lr*Math.cos(a), ly=CY+lr*Math.sin(a);
+    const anchor=Math.cos(a)>.1?"start":Math.cos(a)<-.1?"end":"middle";
+    out+=`<text x="${lx}" y="${ly+4}" text-anchor="${anchor}" font-size="12"
+                font-family="'Playfair Display',Georgia,serif" font-weight="600"
+                fill="${s.color}">${s.name}</text>`;
+  });
+
+  svg.innerHTML=out;
+
+  // legend
+  leg.innerHTML=data.map(s=>`
+    <div style="display:flex;align-items:center;gap:.35rem;font-size:.8rem;font-family:'Source Serif 4',serif">
+      <div style="width:12px;height:12px;border-radius:50%;background:${s.color};flex-shrink:0"></div>
+      <span>${s.name}</span>
+      <span class="meta-text">${s.sessions} session${s.sessions!==1?"s":""}, ${s.outcomes} outcome${s.outcomes!==1?"s":""}</span>
+    </div>`).join("");
+}
+
+// ── REPORT ────────────────────────────────────────────────
+function renderReport() {
+  const c=$("tab-content");
+  const mo=new Date(); mo.setMonth(mo.getMonth()-1);
+  const def=mo.toISOString().slice(0,10);
+  c.innerHTML=`
+    <div id="rep-controls" class="form-card no-print" style="margin-bottom:1.5rem">
+      <div class="form-title">Report Options</div>
+      <div class="form-row" style="align-items:flex-end">
+        <div class="form-group" style="max-width:180px">
+          <label>From</label><input type="date" id="rep-from" value="${def}"/>
+        </div>
+        <div class="form-group" style="max-width:180px">
+          <label>To</label><input type="date" id="rep-to" value="${todayISO()}"/>
+        </div>
+        <button class="btn btn-primary" onclick="buildReport()">Generate</button>
+        <button class="btn btn-amber"   onclick="window.print()">🖨 Print / Save PDF</button>
+      </div>
+    </div>
+    <div id="rep-out"></div>`;
+  buildReport();
+}
+
+window.buildReport = () => {
+  const from=$("rep-from")?.value||"";
+  const to  =$("rep-to")?.value||"";
+  const out =$("rep-out"); if(!out) return;
+  const fil=entries.filter(e=>(!from||e.date>=from)&&(!to||e.date<=to));
+  const user=currentUser?.displayName||currentUser?.email||"";
+  const label=from||to?`${from?fmtDate(from):"Start"} – ${to?fmtDate(to):"Present"}`:"All time";
+  let html=`
+    <div class="report-header">
+      <div style="font-family:'Playfair Display',serif;font-size:1.65rem;font-weight:700">Home Education Report</div>
+      <div style="font-size:1rem;color:var(--sage);font-weight:600;margin-top:.2rem">${user}</div>
+      <div class="meta-text" style="font-style:italic;margin-top:.18rem">${label}</div>
+    </div>
+    <div class="report-stats">
+      ${[["Areas of Learning",subjects.length],["Sessions Recorded",fil.length],
+         ["Outcomes Achieved",fil.filter(e=>e.outcome).length]].map(([l,v])=>`
+        <div class="stat-box"><div class="stat-num">${v}</div><div class="stat-label">${l}</div></div>
+      `).join("")}
+    </div>`;
+
+  if(!fil.length){ html+=`<div class="empty">No sessions in this date range.</div>`; out.innerHTML=html; return; }
+
+  subjects.forEach(s=>{
+    const se=fil.filter(e=>e.subjectId===s.id); if(!se.length) return;
+    const oc=se.filter(e=>e.outcome);
+    html+=`<div class="report-subject">
+      <h3 style="border-left:4px solid ${s.color};padding-left:.6rem">${s.name}</h3>
+      ${s.description?`<div class="meta-text" style="font-style:italic;margin-bottom:.45rem">${s.description}</div>`:""}
+      <div class="meta-text" style="margin-bottom:.72rem">${se.length} session${se.length!==1?"s":""} · ${oc.length} outcome${oc.length!==1?"s":""}</div>
+      ${se.sort((a,b)=>a.date.localeCompare(b.date)).map(e=>`
+        <div style="display:flex;gap:1rem;padding:.48rem 0;border-bottom:1px solid var(--rule);font-size:.87rem">
+          <div style="min-width:112px;color:var(--ink-light);font-style:italic;flex-shrink:0">
+            ${fmtDate(e.date)}${e.duration?` (${e.duration})`:""}</div>
+          <div>
+            <div style="font-weight:600">${e.topic}</div>
+            ${e.notes?`<div style="color:var(--ink-light);margin-top:.18rem;white-space:pre-wrap">${e.notes}</div>`:""}
+            ${e.outcome?`<div style="color:var(--sage);margin-top:.28rem;font-weight:600">✓ ${e.outcome}</div>`:""}
+          </div>
+        </div>`).join("")}
+      ${oc.length?`<div class="outcomes-summary">
+        <div style="font-weight:600;font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;margin-bottom:.38rem;color:var(--sage)">Outcomes Summary</div>
+        ${oc.map(e=>`<div style="font-size:.84rem;padding:.18rem 0">• ${e.outcome}</div>`).join("")}
+      </div>`:""}
+    </div>`;
+  });
+  out.innerHTML=html;
+};
+
+</script>
+</body>
+</html>
